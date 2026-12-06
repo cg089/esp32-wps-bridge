@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WPS Bridge</title>
+<style>
+  :root { color-scheme: light dark; --accent: #1769d1; }
+  body { font-family: system-ui, sans-serif; max-width: 28rem; margin: 0 auto; padding: 1.25rem; line-height: 1.45; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .lang button { width: auto; margin: 0 0 0 .25rem; padding: .25rem .6rem; background: transparent; color: inherit; border: 1px solid #8888; font-weight: 400; }
+  .lang button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  input, select, button { font: inherit; box-sizing: border-box; width: 100%; padding: .65rem; margin-top: .3rem; border-radius: .4rem; border: 1px solid #8888; }
+  input[type=checkbox] { width: auto; margin-right: .4rem; }
+  small { display: block; opacity: .75; margin-top: .25rem; }
+  button { background: var(--accent); color: #fff; border: 0; font-weight: 600; margin-top: 1.5rem; cursor: pointer; }
+  button.danger { background: transparent; color: inherit; border: 1px solid #8888; font-weight: 400; }
+  .check { font-weight: 400; margin-top: .5rem; }
+  .note { border-left: 3px solid #d98b00; padding: .1rem .75rem; margin: 1rem 0; }
+  hr { border: 0; border-top: 1px solid #8884; margin: 2rem 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="title"></h1>
+  <div class="lang">
+    <button type="button" id="lang-de" aria-pressed="false">DE</button>
+    <button type="button" id="lang-en" aria-pressed="false">EN</button>
+  </div>
+</header>
+<p data-i18n="intro"></p>
+<p id="last" hidden></p>
+
+<form method="post" action="/save" accept-charset="utf-8">
+  <input type="hidden" name="lang" id="lang-field" value="en">
+
+  <label for="ssid" data-i18n="ssid"></label>
+  <input id="ssid" name="ssid" required maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <small data-i18n="ssid_hint"></small>
+
+  <label for="pass" data-i18n="pass"></label>
+  <input id="pass" name="pass" type="password" required minlength="8" maxlength="63" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+  <small id="passhint"></small>
+
+  <label for="channel" data-i18n="channel"></label>
+  <select id="channel" name="channel"></select>
+  <small data-i18n="channel_hint"></small>
+
+  <label for="setup_pass" data-i18n="setup_pass"></label>
+  <input id="setup_pass" name="setup_pass" type="password" minlength="8" maxlength="63" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+  <small data-i18n="keep_hint"></small>
+  <div class="note" id="defaultpw" hidden data-i18n="default_pw"></div>
+
+  <label class="check"><input type="checkbox" id="show"><span data-i18n="show"></span></label>
+  <button type="submit" data-i18n="save"></button>
+</form>
+
+<hr>
+<form method="post" action="/reset" id="reset">
+  <input type="hidden" name="lang" id="lang-field-reset" value="en">
+  <button type="submit" class="danger" data-i18n="reset"></button>
+</form>
+
+<script>
+  var TEXT = {
+    de: {
+      title: "WPS-Brücke",
+      intro: "Diese Zugangsdaten bekommt ein Gerät, das sich per WPS anmeldet.",
+      last: "Zuletzt gekoppelt: ",
+      ssid: "WLAN-Name (SSID)",
+      ssid_hint: "Exakt wie in deinem WLAN, auf Groß- und Kleinschreibung achten.",
+      pass: "WLAN-Passwort",
+      pass_hint: "8 bis 63 Zeichen.",
+      pass_saved: "Gespeichert. Leer lassen, um es nicht zu ändern.",
+      channel: "Kanal (2,4 GHz)",
+      channel_hint: "Nur für die Kopplung. Im Zweifel auf 1 lassen.",
+      setup_pass: "Neues Passwort für das Setup-WLAN",
+      keep_hint: "Leer lassen, um es nicht zu ändern.",
+      default_pw: "Das Setup-WLAN hat noch das Standardpasswort. Bitte hier ein eigenes vergeben.",
+      show: "Passwörter anzeigen",
+      save: "Speichern & koppeln",
+      reset: "Alle Einstellungen löschen",
+      confirm_reset: "Wirklich alle Einstellungen löschen?"
+    },
+    en: {
+      title: "WPS Bridge",
+      intro: "A device that connects via WPS receives these credentials.",
+      last: "Last paired: ",
+      ssid: "Wi-Fi name (SSID)",
+      ssid_hint: "Exactly as in your Wi-Fi, mind upper and lower case.",
+      pass: "Wi-Fi password",
+      pass_hint: "8 to 63 characters.",
+      pass_saved: "Saved. Leave empty to keep it.",
+      channel: "Channel (2.4 GHz)",
+      channel_hint: "Used for pairing only. If unsure, leave it at 1.",
+      setup_pass: "New password for the setup Wi-Fi",
+      keep_hint: "Leave empty to keep it.",
+      default_pw: "The setup Wi-Fi still uses the default password. Please set your own.",
+      show: "Show passwords",
+      save: "Save & pair",
+      reset: "Delete all settings",
+      confirm_reset: "Really delete all settings?"
+    }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = "en";
+  var config = null;
+
+  function detectLanguage() {
+    try {
+      var stored = localStorage.getItem("lang");
+      if (stored === "de" || stored === "en") return stored;
+    } catch (e) { /* storage may be blocked in captive-portal browsers */ }
+    return /^de\b/i.test(navigator.language || "") ? "de" : "en";
+  }
+
+  function render() {
+    var t = TEXT[lang];
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = t[nodes[i].getAttribute("data-i18n")];
+
+    $("lang-de").setAttribute("aria-pressed", lang === "de");
+    $("lang-en").setAttribute("aria-pressed", lang === "en");
+    $("lang-field").value = lang;
+    $("lang-field-reset").value = lang;
+    $("passhint").textContent = config && config.has_pass ? t.pass_saved : t.pass_hint;
+    if (config && config.last_peer) {
+      $("last").textContent = t.last + config.last_peer;
+      $("last").hidden = false;
+    }
+  }
+
+  function setLanguage(next) {
+    lang = next;
+    try { localStorage.setItem("lang", next); } catch (e) { /* ignore */ }
+    render();
+  }
+
+  for (var i = 1; i <= 13; i++) $("channel").add(new Option(i, i));
+  $("lang-de").onclick = function () { setLanguage("de"); };
+  $("lang-en").onclick = function () { setLanguage("en"); };
+
+  $("show").onchange = function () {
+    var type = this.checked ? "text" : "password";
+    $("pass").type = type;
+    $("setup_pass").type = type;
+  };
+  $("reset").onsubmit = function () {
+    return confirm(TEXT[lang].confirm_reset);
+  };
+
+  lang = detectLanguage();
+  render();
+
+  fetch("/api/config").then(function (r) { return r.json(); }).then(function (c) {
+    config = c;
+    $("ssid").value = c.ssid;
+    $("channel").value = c.channel;
+    if (c.has_pass) $("pass").required = false;
+    $("defaultpw").hidden = !c.default_setup_pass;
+    render();
+  });
+</script>
+</body>
+</html>

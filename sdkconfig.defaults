@@ -1,0 +1,13 @@
+CONFIG_IDF_TARGET="esp32"
+
+# WPS-Registrar im SoftAP-Modus (standardmaessig aus)
+CONFIG_ESP_WIFI_WPS_SOFTAP_REGISTRAR=y
+
+# Handys schicken im Captive Portal lange Kopfzeilen
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+
+# Reproducible build: no build paths or timestamps inside the binary
+CONFIG_APP_REPRODUCIBLE_BUILD=y
+
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

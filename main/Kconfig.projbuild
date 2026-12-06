@@ -1,0 +1,11 @@
+menu "WPS-Bruecke"
+
+    config WPSB_LED_GPIO
+        int "GPIO der Status-LED"
+        default 2
+
+    config WPSB_BUTTON_GPIO
+        int "GPIO der Taste (BOOT)"
+        default 0
+
+endmenu
