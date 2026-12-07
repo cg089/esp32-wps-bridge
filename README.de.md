@@ -84,6 +84,15 @@ Ohne gespeicherte Zugangsdaten startet der ESP im Setup. Ein Setup mit
 gespeicherten Zugangsdaten kehrt nach 10 Minuten ohne Aktivität zur Kopplung
 zurück. Im Kopplungsmodus läuft weder ein Webserver noch ein DHCP-Server.
 
+## Gehäuse zum 3D-Drucken
+
+Im Ordner [`gehaeuse/`](gehaeuse/) liegt ein druckbares Gehäuse für
+38-Pin-ESP32-DevKits mit Micro-USB: Die BOOT-Taste lässt sich von außen
+bedienen, die LED ist durch den Deckel sichtbar, und oben ist „WPS BRIDGE“
+eingraviert. Dabei sind STL-Dateien und eine parametrische OpenSCAD-Quelle.
+Die Boards unterscheiden sich, also vor dem Druck die Maße prüfen: siehe
+[Anleitung zum Gehäuse](gehaeuse/README.de.md).
+
 ## Voraussetzungen und Grenzen
 
 - Für die SSID muss 2,4 GHz aktiv sein.

@@ -78,6 +78,14 @@ Without saved credentials the ESP starts in setup mode. Setup mode with saved
 credentials returns to pairing after 10 minutes without activity. In pairing
 mode the ESP runs no web server and no DHCP server.
 
+## 3D-printed case
+
+The folder [`gehaeuse/`](gehaeuse/) contains a printable case for 38-pin ESP32
+DevKits with Micro-USB: the BOOT button is operable from outside, the LED is
+visible through the lid, and “WPS BRIDGE” is engraved on top. It comes as STL
+files plus a parametric OpenSCAD source. Boards differ, so check the dimensions
+before printing: see the [case instructions](gehaeuse/README.md).
+
 ## Requirements and limits
 
 - 2.4 GHz must be enabled for the SSID.
